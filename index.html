@@ -1,319 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Discord World Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <style>
-    :root { color-scheme: dark; --bg:#101522; --panel:#192235; --line:#2b3850; --text:#eef3ff; --muted:#aab6cc; --accent:#7289da; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
-    header { padding:22px 16px; text-align:center; background:#151e30; border-bottom:1px solid var(--line); }
-    header h1 { margin:0 0 6px; font-size:clamp(1.5rem,4vw,2.2rem); }
-    header p { margin:0; color:var(--muted); }
-    main { width:min(1100px,100%); margin:auto; padding:16px; }
-    .panel { background:var(--panel); border:1px solid var(--line); border-radius:15px; padding:16px; margin-bottom:16px; }
-    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
-    .row > * { flex:1; min-width:180px; }
-    button { border:0; border-radius:10px; padding:11px 15px; font-weight:700; background:var(--accent); color:white; cursor:pointer; }
-    button.secondary { background:#34415a; }
-    button:disabled { opacity:.55; cursor:wait; }
-    input, textarea { width:100%; padding:11px; margin:6px 0 12px; border-radius:9px; border:1px solid var(--line); background:#101827; color:var(--text); font:inherit; }
-    label { display:block; font-weight:650; margin-top:8px; }
-    small, .muted { color:var(--muted); }
-    #status { margin-top:10px; color:#b9d0ff; overflow-wrap:anywhere; }
-    #map { height:420px; border-radius:12px; overflow:hidden; background:#263247; }
-    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
-    .member { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
-    .member:last-child { border:0; }
-    .avatar { width:42px; height:42px; border-radius:50%; object-fit:cover; background:#34415a; }
-    .member-info { min-width:0; }
-    .member-info strong, .member-info span { display:block; overflow-wrap:anywhere; }
-    .member-info span { color:var(--muted); font-size:.9rem; }
-    #members { max-height:420px; overflow:auto; }
-    #languageChart { max-height:300px; }
-    .hidden { display:none !important; }
-    footer { text-align:center; color:var(--muted); padding:12px 16px 28px; font-size:.85rem; }
-    @media(max-width:600px) { main {padding:10px} .panel {padding:13px} #map {height:340px} }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diacord World Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d32;--panel2:#1b2640;--line:#2a3857;--text:#f3f5ff;--muted:#aab5ce;--purple:#7789ed;--purple2:#596bd1;--green:#57d6a0}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#27345c 0%,#0b1020 55%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:30px 16px 26px;text-align:center;background:linear-gradient(135deg,#202c50,#171d36 60%,#302653);border-bottom:1px solid #39466a}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:8px}
+.globe{font-size:2rem}
+header h1{font-size:clamp(1.65rem,5vw,2.5rem);margin:0;letter-spacing:-.04em}
+header p{color:#c3cbe0;margin:8px 0 0}
+main{width:min(1120px,100%);margin:auto;padding:18px}
+.panel{background:linear-gradient(155deg,rgba(28,39,65,.98),rgba(19,28,47,.98));border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:17px;box-shadow:0 12px 30px #05091455}
+h2{font-size:1.15rem;margin:0 0 13px;letter-spacing:-.02em}
+p{line-height:1.5}
+.muted,small{color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row>div:first-child{flex:1;min-width:190px}
+button{border:0;border-radius:11px;padding:12px 17px;font:700 .95rem inherit;background:linear-gradient(135deg,var(--purple),var(--purple2));color:white;cursor:pointer;box-shadow:0 5px 14px #596bd144}
+button.secondary{background:#303d5c;box-shadow:none}
+button:disabled{opacity:.55;cursor:wait}
+input{width:100%;padding:13px 14px;margin:7px 0 13px;border-radius:11px;border:1px solid #344361;background:#0e172a;color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #7789ed25}
+label{display:block;font-weight:650;margin-top:8px}
+#status{margin-top:12px;color:#c4d0ff;font-size:.92rem;overflow-wrap:anywhere}
+#map{height:430px;border-radius:14px;border:1px solid #344361;overflow:hidden;background:#202b43}
+.stats{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px}
+.stats .panel{min-width:0}
+.member{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #2b3853}
+.member:last-child{border:0}
+.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;object-fit:cover;background:#344361;border:2px solid #687be0}
+.member-info{min-width:0}
+.member-info strong,.member-info span{display:block;overflow-wrap:anywhere}
+.member-info span{color:var(--muted);font-size:.9rem;margin-top:3px}
+#members{max-height:400px;overflow:auto}
+#languageChart{max-height:310px}
+#chartEmpty{font-size:.9rem}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85rem}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17223a;color:#f3f5ff}
+.leaflet-popup-content{line-height:1.55}
+@media(max-width:700px){main{padding:11px}.panel{padding:14px;border-radius:15px}.stats{grid-template-columns:1fr}#map{height:350px}header{padding:24px 14px}}
+</style>
 </head>
 <body>
 <header>
-  <h1>🌍 Discord World Map</h1>
-  <p>Find fellow members around the world</p>
+ <div class="brand"><span class="globe">🌍</span><h1>Diacord World Map</h1></div>
+ <p>One community. All around the world.</p>
 </header>
 <main>
-  <section class="panel">
-    <div class="row">
-      <div>
-        <strong id="welcome">Welcome!</strong>
-        <p class="muted" id="loginHint">Sign in with Discord to add your profile to the map.</p>
-      </div>
-      <div style="flex:0 0 auto">
-        <button id="loginBtn">Sign in with Discord</button>
-        <button id="logoutBtn" class="secondary hidden">Sign out</button>
-      </div>
-    </div>
-    <div id="status" role="status">Connecting to the member directory…</div>
-  </section>
-
-  <section class="panel hidden" id="registration">
-    <h2>Your map profile</h2>
-    <p class="muted">Choose to share your location and languages with other members. Your profile is only shown after you submit this form.</p>
-    <form id="profileForm">
-      <label for="location">City and country</label>
-      <input id="location" placeholder="e.g. London, United Kingdom" required maxlength="120">
-      <label for="languages">Languages you speak</label>
-      <input id="languages" placeholder="e.g. English, Spanish, French" required maxlength="250">
-      <small>Separate languages with commas.</small>
-      <div class="row" style="margin-top:12px">
-        <button type="submit" id="saveBtn">Save and share my profile</button>
-        <button type="button" class="secondary" id="hideBtn">Hide my profile</button>
-      </div>
-    </form>
-  </section>
-
-  <section class="panel">
-    <h2>Member map</h2>
-    <p class="muted">Pins appear for members who have shared a location that could be found on the map.</p>
-    <div id="map" aria-label="Map showing member locations"></div>
-  </section>
-
-  <div class="stats">
-    <section class="panel">
-      <h2>Find members</h2>
-      <input id="search" placeholder="Search by nickname, place or language…" aria-label="Search members">
-      <div id="members"><p class="muted">Loading members…</p></div>
-    </section>
-    <section class="panel">
-      <h2>Languages spoken</h2>
-      <canvas id="languageChart"></canvas>
-      <p class="muted" id="chartEmpty">Language statistics will appear when members share their profiles.</p>
-    </section>
-  </div>
+<section class="panel">
+ <div class="row">
+  <div><strong id="welcome">Welcome, traveller!</strong><p class="muted" id="loginHint" style="margin:5px 0 0">Sign in with Discord to add your profile to the map.</p></div>
+  <div style="flex:0 0 auto"><button id="loginBtn">Continue with Discord</button><button id="logoutBtn" class="secondary hidden">Sign out</button></div>
+ </div>
+ <div id="status" role="status">Connecting to the member directory…</div>
+</section>
+<section class="panel hidden" id="registration">
+ <h2>✨ Your map profile</h2>
+ <p class="muted">Choose to share your city, country and languages with the community. Your profile appears after you submit.</p>
+ <form id="profileForm">
+  <label for="location">City and country</label><input id="location" placeholder="e.g. London, United Kingdom" required maxlength="120">
+  <label for="languages">Languages you speak</label><input id="languages" placeholder="e.g. English, Spanish, French" required maxlength="250">
+  <small>Separate languages with commas.</small>
+  <div class="row" style="margin-top:12px"><button type="submit" id="saveBtn">Save and share profile</button><button type="button" class="secondary" id="hideBtn">Hide my profile</button></div>
+ </form>
+</section>
+<section class="panel">
+ <h2>🗺️ Explore the community</h2><p class="muted">Tap a pin to see a member's shared details.</p>
+ <div id="map" aria-label="Map showing member locations"></div>
+</section>
+<div class="stats">
+ <section class="panel"><h2>🔎 Find members</h2><input id="search" placeholder="Search nickname, place or language…" aria-label="Search members"><div id="members"><p class="muted">Loading members…</p></div></section>
+ <section class="panel"><h2>🗣️ Languages in our community</h2><canvas id="languageChart"></canvas><p class="muted" id="chartEmpty">Language statistics will appear as members share their profiles.</p></section>
+</div>
 </main>
-<footer>Only members who choose to share their profile are listed.</footer>
-
+<footer>Profiles are shown only when members choose to share them.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 (() => {
-  // Replace these two placeholders with your existing Supabase Project URL
-  // and Publishable key. Use the base URL ending in .supabase.co (no /rest/v1).
-  const SUPABASE_URL = "https://nkibozzjvjofsgdnzmxa.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_mtWJprOyse5VYYkOEmfPpw_2h7Fm2q7";
-
-  const $ = (id) => document.getElementById(id);
-  const status = (message) => $("status").textContent = message;
-  const configured = SUPABASE_URL.startsWith("https://") &&
-    !SUPABASE_URL.includes("PASTE_") && !SUPABASE_KEY.includes("PASTE_");
-
-  const map = L.map("map").setView([20, 0], 2);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
-  const markerLayer = L.layerGroup().addTo(map);
-  let supabase = null;
-  let currentUser = null;
-  let profiles = [];
-  let chart = null;
-
-  if (!configured) {
-    status("Almost ready: add your Supabase Project URL and Publishable key to this file first.");
-    $("loginBtn").disabled = true;
-    return;
-  }
-
-  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-  $("loginBtn").addEventListener("click", async () => {
-    status("Opening Discord sign-in…");
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: { redirectTo: window.location.origin + window.location.pathname }
-    });
-    if (error) status("Sign-in error: " + error.message);
-  });
-
-  $("logoutBtn").addEventListener("click", async () => {
-    await supabase.auth.signOut();
-    location.reload();
-  });
-
-  async function getDiscordProfile(user) {
-    const meta = user.user_metadata || {};
-    const name = meta.full_name || meta.name || meta.custom_claims?.global_name ||
-      meta.preferred_username || "Discord member";
-    let avatar = meta.avatar_url || meta.picture || "";
-    const discordId = meta.provider_id || user.identities?.find(x => x.provider === "discord")?.id;
-    if (!avatar && discordId && meta.avatar) {
-      avatar = `https://cdn.discordapp.com/avatars/${discordId}/${meta.avatar}.png`;
-    }
-    return { name, avatar };
-  }
-
-  async function setSession(session) {
-    currentUser = session?.user || null;
-    if (currentUser) {
-      const profile = await getDiscordProfile(currentUser);
-      $("welcome").textContent = "Signed in as " + profile.name;
-      $("loginHint").textContent = "Complete the form below if you want to appear on the map.";
-      $("loginBtn").classList.add("hidden");
-      $("logoutBtn").classList.remove("hidden");
-      $("registration").classList.remove("hidden");
-      const { data } = await supabase.from("members").select("*").eq("id", currentUser.id).maybeSingle();
-      if (data) {
-        $("location").value = data.location_name || "";
-        $("languages").value = (data.languages || []).join(", ");
-      }
-    } else {
-      $("welcome").textContent = "Welcome!";
-      $("loginHint").textContent = "Sign in with Discord to add your profile to the map.";
-      $("loginBtn").classList.remove("hidden");
-      $("logoutBtn").classList.add("hidden");
-      $("registration").classList.add("hidden");
-    }
-    await loadMembers();
-  }
-
-  async function loadMembers() {
-    const { data, error } = await supabase.from("members")
-      .select("id,nickname,avatar_url,location_name,latitude,longitude,languages")
-      .eq("is_visible", true);
-    if (error) {
-      status("Connected, but could not load profiles: " + error.message);
-      return;
-    }
-    profiles = data || [];
-    status("Connected. Showing currently shared member profiles.");
-    renderMembers();
-    renderMap();
-    renderChart();
-  }
-
-  function renderMembers() {
-    const term = $("search").value.trim().toLowerCase();
-    const found = profiles.filter(p =>
-      [p.nickname, p.location_name, ...(p.languages || [])]
-        .filter(Boolean).join(" ").toLowerCase().includes(term)
-    );
-    $("members").innerHTML = "";
-    if (!found.length) {
-      $("members").innerHTML = '<p class="muted">No shared profiles match your search yet.</p>';
-      return;
-    }
-    found.forEach(p => {
-      const item = document.createElement("div");
-      item.className = "member";
-      const img = document.createElement("img");
-      img.className = "avatar";
-      img.alt = "";
-      img.src = p.avatar_url || "https://cdn.discordapp.com/embed/avatars/0.png";
-      const info = document.createElement("div");
-      info.className = "member-info";
-      const name = document.createElement("strong");
-      name.textContent = p.nickname || "Discord member";
-      const detail = document.createElement("span");
-      detail.textContent = [p.location_name, (p.languages || []).join(", ")].filter(Boolean).join(" · ");
-      info.append(name, detail);
-      item.append(img, info);
-      $("members").append(item);
-    });
-  }
-
-  function renderMap() {
-    markerLayer.clearLayers();
-    profiles.filter(p => Number.isFinite(Number(p.latitude)) &&
-      Number.isFinite(Number(p.longitude)) && p.latitude !== null && p.longitude !== null
-    ).forEach(p => {
-      const marker = L.marker([p.latitude, p.longitude]);
-      const popup = document.createElement("div");
-      const strong = document.createElement("strong");
-      strong.textContent = p.nickname || "Discord member";
-      const place = document.createElement("div");
-      place.textContent = p.location_name || "";
-      const langs = document.createElement("div");
-      langs.textContent = (p.languages || []).join(", ");
-      popup.append(strong, place, langs);
-      marker.bindPopup(popup).addTo(markerLayer);
-    });
-  }
-
-  function renderChart() {
-    const counts = {};
-    profiles.forEach(p => (p.languages || []).forEach(language => {
-      const clean = language.trim();
-      if (clean) counts[clean] = (counts[clean] || 0) + 1;
-    }));
-    const labels = Object.keys(counts);
-    $("chartEmpty").classList.toggle("hidden", labels.length > 0);
-    if (chart) chart.destroy();
-    if (!labels.length) return;
-    chart = new Chart($("languageChart"), {
-      type: "pie",
-      data: { labels, datasets: [{ data: labels.map(x => counts[x]) }] },
-      options: { responsive: true, plugins: { legend: { position: "bottom", labels: { color: "#eef3ff" } } } }
-    });
-  }
-
-  $("search").addEventListener("input", renderMembers);
-
-  $("profileForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!currentUser) return status("Please sign in with Discord first.");
-    const locationName = $("location").value.trim();
-    const languages = $("languages").value.split(",").map(x => x.trim()).filter(Boolean);
-    if (!locationName || !languages.length) return status("Please enter your city/country and at least one language.");
-    $("saveBtn").disabled = true;
-    status("Finding your city on the map…");
-    let latitude = null, longitude = null;
-    try {
-      const response = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(locationName));
-      const results = await response.json();
-      if (results.length) {
-        latitude = Number(results[0].lat);
-        longitude = Number(results[0].lon);
-      }
-    } catch (_) {}
-    const discord = await getDiscordProfile(currentUser);
-    const row = {
-      id: currentUser.id,
-      nickname: discord.name,
-      avatar_url: discord.avatar || null,
-      location_name: locationName,
-      latitude,
-      longitude,
-      languages,
-      is_visible: true
-    };
-    const { error } = await supabase.from("members").upsert(row, { onConflict: "id" });
-    $("saveBtn").disabled = false;
-    if (error) {
-      status("Couldn't save your profile: " + error.message);
-      return;
-    }
-    status(latitude === null ? "Profile saved and shared. We couldn't find that place for a map pin, but your profile is searchable." : "Profile saved and shared! Your map pin has been added.");
-    await loadMembers();
-  });
-
-  $("hideBtn").addEventListener("click", async () => {
-    if (!currentUser) return;
-    const { error } = await supabase.from("members")
-      .update({ is_visible: false }).eq("id", currentUser.id);
-    if (error) {
-      status("Couldn't hide your profile: " + error.message);
-      return;
-    }
-    status("Your profile is now hidden from the public map.");
-    await loadMembers();
-  });
-
-  supabase.auth.getSession().then(({ data }) => setSession(data.session));
-  supabase.auth.onAuthStateChange((_event, session) => {
-    setTimeout(() => setSession(session), 0);
-  });
+  // Restore your own existing values in these two lines before publishing.
+  const SUPABASE_URL = "PASTE_PROJECT_URL_HERE";
+  const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY_HERE";
+  const $ = id => document.getElementById(id);
+  const status = message => $("status").textContent = message;
+  const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PASTE_") && !SUPABASE_KEY.includes("PASTE_");
+  const map = L.map("map").setView([20,0],2);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const markers=L.layerGroup().addTo(map);
+  let supabase=null,currentUser=null,profiles=[],chart=null;
+  if(!configured){status("Add your Supabase Project URL and Publishable key to connect the member directory.");$("loginBtn").disabled=true;return;}
+  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  $("loginBtn").addEventListener("click",async()=>{status("Opening Discord sign-in…");const {error}=await supabase.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error)status("Sign-in error: "+error.message);});
+  $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();location.reload();});
+  function discordProfile(user){const m=user.user_metadata||{};const name=m.full_name||m.name||m.custom_claims?.global_name||m.preferred_username||"Discord member";let avatar=m.avatar_url||m.picture||"";const id=m.provider_id||user.identities?.find(x=>x.provider==="discord")?.id;if(!avatar&&id&&m.avatar)avatar=`https://cdn.discordapp.com/avatars/${id}/${m.avatar}.png`;return{name,avatar};}
+  async function setSession(session){currentUser=session?.user||null;if(currentUser){const p=discordProfile(currentUser);$("welcome").textContent="Welcome, "+p.name;$("loginHint").textContent="Your profile is ready to update whenever you like.";$("loginBtn").classList.add("hidden");$("logoutBtn").classList.remove("hidden");$("registration").classList.remove("hidden");const {data}=await supabase.from("members").select("*").eq("id",currentUser.id).maybeSingle();if(data){$("location").value=data.location_name||"";$("languages").value=(data.languages||[]).join(", ");}}else{$("welcome").textContent="Welcome, traveller!";$("loginHint").textContent="Sign in with Discord to add your profile to the map.";$("loginBtn").classList.remove("hidden");$("logoutBtn").classList.add("hidden");$("registration").classList.add("hidden");}await loadMembers();}
+  async function loadMembers(){const {data,error}=await supabase.from("members").select("id,nickname,avatar_url,location_name,latitude,longitude,languages").eq("is_visible",true);if(error){status("Connected, but couldn't load profiles: "+error.message);return;}profiles=data||[];status("Connected. Showing currently shared member profiles.");renderMembers();renderMap();renderChart();}
+  function renderMembers(){const term=$("search").value.trim().toLowerCase();const list=profiles.filter(p=>[p.nickname,p.location_name,...(p.languages||[])].filter(Boolean).join(" ").toLowerCase().includes(term));$("members").innerHTML="";if(!list.length){$("members").innerHTML='<p class="muted">No shared profiles match your search yet.</p>';return;}list.forEach(p=>{const item=document.createElement("div");item.className="member";const img=document.createElement("img");img.className="avatar";img.alt="";img.src=p.avatar_url||"https://cdn.discordapp.com/embed/avatars/0.png";const info=document.createElement("div");info.className="member-info";const name=document.createElement("strong");name.textContent=p.nickname||"Discord member";const detail=document.createElement("span");detail.textContent=[p.location_name,(p.languages||[]).join(", ")].filter(Boolean).join(" · ");info.append(name,detail);item.append(img,info);$("members").append(item);});}
+  function renderMap(){markers.clearLayers();profiles.filter(p=>p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).forEach(p=>{const marker=L.marker([p.latitude,p.longitude]);const popup=document.createElement("div");const img=document.createElement("img");img.src=p.avatar_url||"https://cdn.discordapp.com/embed/avatars/0.png";img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;float:left;margin:0 9px 5px 0";const name=document.createElement("strong");name.textContent=p.nickname||"Discord member";const place=document.createElement("div");place.textContent=p.location_name||"";const langs=document.createElement("div");langs.textContent=(p.languages||[]).join(", ");popup.append(img,name,place,langs);marker.bindPopup(popup).addTo(markers);});}
+  function renderChart(){const counts={};profiles.forEach(p=>(p.languages||[]).forEach(l=>{const s=l.trim();if(s)counts[s]=(counts[s]||0)+1;}));const labels=Object.keys(counts);$("chartEmpty").classList.toggle("hidden",labels.length>0);if(chart)chart.destroy();if(!labels.length)return;chart=new Chart($("languageChart"),{type:"pie",data:{labels,datasets:[{data:labels.map(x=>counts[x]),borderColor:"#151d32",borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:"bottom",labels:{color:"#e9edff",padding:16}}}}});}
+  $("search").addEventListener("input",renderMembers);
+  $("profileForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return status("Please sign in with Discord first.");const locationName=$("location").value.trim(),languages=$("languages").value.split(",").map(x=>x.trim()).filter(Boolean);if(!locationName||!languages.length)return status("Enter your city/country and at least one language.");$("saveBtn").disabled=true;status("Finding your city on the map…");let latitude=null,longitude=null;try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(locationName));const a=await r.json();if(a.length){latitude=Number(a[0].lat);longitude=Number(a[0].lon);}}catch(_){}const d=discordProfile(currentUser);const row={id:currentUser.id,nickname:d.name,avatar_url:d.avatar||null,location_name:locationName,latitude,longitude,languages,is_visible:true};const {error}=await supabase.from("members").upsert(row,{onConflict:"id"});$("saveBtn").disabled=false;if(error)return status("Couldn't save profile: "+error.message);status(latitude===null?"Profile shared and searchable, but we couldn't find that place for a map pin.":"Profile saved and shared! Your map pin is ready.");await loadMembers();});
+  $("hideBtn").addEventListener("click",async()=>{if(!currentUser)return;const {error}=await supabase.from("members").update({is_visible:false}).eq("id",currentUser.id);if(error)return status("Couldn't hide profile: "+error.message);status("Your profile is now hidden.");await loadMembers();});
+  supabase.auth.getSession().then(({data})=>setSession(data.session));supabase.auth.onAuthStateChange((_event,session)=>setTimeout(()=>setSession(session),0));
 })();
 </script>
 </body>
