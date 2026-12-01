@@ -1,4 +1,87 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Community World Map</title><style>
-:root{color-scheme:dark;--bg:#11121b;--panel:#1b1d2b;--line:#303246;--purple:#b99aff;--text:#f4f2fa;--muted:#aaa8bd}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}header{padding:18px 20px;background:#191a27;border-bottom:1px solid var(--line)}h1{font-size:22px;margin:0;color:var(--purple)}header p{margin:6px 0 0;color:var(--muted)}main{max-width:1200px;margin:auto;padding:14px;display:grid;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}h2{font-size:17px;margin:0 0 12px}input,select{display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid var(--line);background:#11121b;color:var(--text)}button{border:0;border-radius:10px;background:#8259d4;color:white;padding:12px;font-weight:700;width:100%}.mapbox{height:360px;border-radius:12px;background:linear-gradient(135deg,#222c3b,#29364b,#1d2637);display:grid;place-items:center;text-align:center;color:#ddd;padding:20px}.mapbox strong{display:block;font-size:20px;margin-bottom:8px}.notice{color:var(--muted);font-size:13px;line-height:1.5}footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}@media(min-width:800px){main{grid-template-columns:2fr 1fr}.mapPanel{grid-column:1}.searchPanel{grid-column:2;grid-row:1}.statsPanel{grid-column:2}.membersPanel{grid-column:1}.joinPanel{grid-column:2}}
-</style></head><body><header><h1>🌍 Community World Map</h1><p>Find your people around the world.</p></header><main><section class="panel mapPanel"><h2>🗺️ Community map</h2><div class="mapbox"><div><strong>Our world map is being connected</strong><span>Map pins will appear here once the secure member system is ready.</span></div></div></section><section class="panel searchPanel"><h2>🔎 Find members</h2><input placeholder="Search nickname, place or language" disabled><p class="notice">Search will be enabled when the map database is connected.</p></section><section class="panel statsPanel"><h2>🌐 Languages</h2><p class="notice">The language chart will show community-wide totals after member registration is connected.</p><div style="height:140px;border:1px dashed #45445c;border-radius:12px;display:grid;place-items:center;color:#aaa">Language pie chart</div></section><section class="panel membersPanel"><h2>👥 Members</h2><p class="notice">Member listings will appear here. No member data is displayed until people opt in.</p></section><section class="panel joinPanel"><h2>➕ Add yourself</h2><p class="notice">Registration is not enabled yet. We will add Discord verification and privacy controls before opening registration.</p><button onclick="alert('Registration will be enabled after the secure sign-in and database setup.')">Registration coming soon</button></section></main><footer>Community World Map · Opt-in community map</footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord World Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#100d1c;color:#f4f0ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 16px;text-align:center;background:#211738}h1{margin:0 0 8px;font-size:1.55rem}header p{margin:0;color:#c8bbdf}
+main{max-width:1100px;margin:auto;padding:14px}.panel{background:#1c172b;border:1px solid #382c50;border-radius:16px;padding:15px;margin:12px 0}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #514367;background:#151123;color:#fff;width:100%}input{margin:5px 0 10px}
+#map{height:55vh;min-height:320px;border-radius:14px;background:#25213a}
+.layout{display:grid;grid-template-columns:1fr;gap:12px}.muted{color:#b9adce;font-size:.9rem}.members{list-style:none;padding:0;margin:0}.members li{padding:10px;border-bottom:1px solid #392e50;display:flex;align-items:center;gap:10px}.members img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#392e50}.members li:last-child{border:0}
+#status{padding:10px;border-radius:10px;background:#261f38;color:#e3d8f6}.warning{color:#ffdc9b}canvas{max-height:300px}
+@media(min-width:800px){.layout{grid-template-columns:2fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>🌍 Discord World Map</h1><p>Find fellow members around the world</p></header>
+<main>
+<div class="panel"><div id="status">Connection not configured yet.</div></div>
+<div class="panel"><label for="search"><b>Search members, places or languages</b></label><input id="search" placeholder="Try a name, country or language…"></div>
+<div class="layout"><section class="panel"><div id="map"></div></section><aside>
+<section class="panel"><h2>Members</h2><p class="muted" id="count">No members loaded.</p><ul class="members" id="members"></ul></section>
+<section class="panel"><h2>Languages</h2><canvas id="languageChart"></canvas><p class="muted" id="languageSummary">Language data will appear here.</p></section>
+</aside></div>
+<section class="panel"><h3>About sharing</h3><p class="muted">Only members who have chosen to share their profile should appear here. Use a broad location such as a city or region, not a home address.</p></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+/* SETUP: Replace the two values below with your Supabase Project URL and Publishable key. */
+const SUPABASE_URL = "PASTE_PROJECT_URL_HERE";
+const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY_HERE";
+
+const map=L.map('map').setView([20,0],2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+let markers=[],members=[],chart=null;
+const statusEl=document.getElementById('status');
+const listEl=document.getElementById('members');
+const searchEl=document.getElementById('search');
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(rows){
+  members=rows; markers.forEach(m=>map.removeLayer(m));markers=[];
+  listEl.innerHTML='';let languageCounts={};
+  rows.forEach(m=>{
+    if(Number.isFinite(Number(m.latitude))&&Number.isFinite(Number(m.longitude))){
+      let marker=L.marker([Number(m.latitude),Number(m.longitude)]).addTo(map);
+      marker.bindPopup(`<b>${escapeHTML(m.nickname)}</b><br>${escapeHTML(m.location_name||'')}<br>${escapeHTML((m.languages||[]).join(', '))}`);
+      markers.push(marker);
+    }
+    (m.languages||[]).forEach(l=>languageCounts[l]=(languageCounts[l]||0)+1);
+    let li=document.createElement('li');
+    let avatar=m.avatar_url?`<img src="${escapeHTML(m.avatar_url)}" alt="" loading="lazy">`:'<div style="width:42px;height:42px;border-radius:50%;background:#392e50"></div>';
+    li.innerHTML=avatar+`<div><b>${escapeHTML(m.nickname||'Member')}</b><br><span class="muted">${escapeHTML(m.location_name||'')} · ${escapeHTML((m.languages||[]).join(', '))}</span></div>`;
+    listEl.appendChild(li);
+  });
+  document.getElementById('count').textContent=rows.length+' opt-in member'+(rows.length===1?'':'s')+' loaded';
+  const labels=Object.keys(languageCounts),values=labels.map(k=>languageCounts[k]);
+  if(chart)chart.destroy();
+  chart=new Chart(document.getElementById('languageChart'),{type:'pie',data:{labels,datasets:[{data:values}]},options:{responsive:true,plugins:{legend:{labels:{color:'#f4f0ff'}}}}});
+  document.getElementById('languageSummary').textContent=labels.length?labels.map(k=>k+' ('+languageCounts[k]+')').join(', '):'No language data yet.';
+}
+function applySearch(){
+ const q=searchEl.value.trim().toLowerCase();
+ const filtered=members.filter(m=>[m.nickname,m.location_name,...(m.languages||[])].join(' ').toLowerCase().includes(q));
+ render(filtered);
+}
+searchEl.addEventListener('input',applySearch);
+async function start(){
+ if(SUPABASE_URL.includes('PASTE_')||SUPABASE_KEY.includes('PASTE_')){
+   statusEl.innerHTML='<span class="warning">Website layout ready. Supabase details still need to be added to the file.</span>';return;
+ }
+ try{
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const {data,error}=await client.from('members').select('nickname,avatar_url,location_name,latitude,longitude,languages');
+  if(error)throw error;
+  render(data||[]);
+  statusEl.textContent='Connected. Showing currently shared member profiles.';
+ }catch(e){statusEl.textContent='Connection error: '+e.message+' (Please check the connection details and database permissions).';}
+}
+start();
+</script>
+</body>
+</html>
