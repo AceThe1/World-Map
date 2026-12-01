@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Community World Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#11111b;color:#eee;font-family:Arial,sans-serif}
+header{padding:18px;background:#191925;border-bottom:1px solid #303044}
+header h1{margin:0;color:#c4a1ff;font-size:22px}
+header p{margin:7px 0 0;color:#aaa;font-size:13px}
+main{padding:14px;max-width:1400px;margin:auto}
+.panel{background:#1c1c2a;border:1px solid #303044;border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 12px;color:#d5baff}
+input{width:100%;padding:12px;border-radius:9px;border:1px solid #45445c;background:#12121c;color:white;margin-bottom:9px}
+button{padding:11px;background:#8255d5;color:white;border:0;border-radius:9px;width:100%;font-weight:bold}
+#map{height:55vh;min-height:350px;border-radius:12px}
+.member{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #333}
+.member img{width:42px;height:42px;border-radius:50%}
+.member small{color:#aaa}
+#results{margin-top:8px}
+.stat{color:#c4a1ff;font-size:22px;font-weight:bold}
+.leaflet-popup-content-wrapper{background:#222233;color:white}
+.leaflet-popup-tip{background:#222233}
+.avatar-pin{border-radius:50%;border:3px solid #c4a1ff;object-fit:cover}
+footer{text-align:center;padding:20px;color:#999;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🌍 Community World Map</h1>
+<p>Find your people around the world.</p>
+</header>
+<main>
+<div class="panel">
+<h2>🔎 Find members or languages</h2>
+<input id="search" placeholder="Search nickname, location or language..." oninput="searchMembers()">
+<div id="results"></div>
+</div>
+<div class="panel">
+<h2>🗺️ Our community</h2>
+<div id="map"></div>
+</div>
+<div class="panel">
+<h2>🌐 Language statistics</h2>
+<canvas id="chart"></canvas>
+</div>
+<div class="panel">
+<h2>👥 Members</h2>
+<div id="members"></div>
+</div>
+<div class="panel">
+<h2>➕ Add yourself</h2>
+<p style="color:#aaa;font-size:13px">Registration will be added in a later version.</p>
+<button onclick="alert('Member registration will be added in the next version!')">Add me to the map</button>
+</div>
+</main>
+<footer>Community World Map · Community-powered</footer>
+<script>
+// DEMO MEMBERS — fictional example profiles
+const people=[
+{name:"Alex",location:"London, United Kingdom",lat:51.5072,lng:-0.1276,languages:["English","French"],avatar:"https://i.pravatar.cc/100?img=12",profile:"#"},
+{name:"Luna",location:"Tokyo, Japan",lat:35.6762,lng:139.6503,languages:["Japanese","English"],avatar:"https://i.pravatar.cc/100?img=47",profile:"#"},
+{name:"Sam",location:"New York, USA",lat:40.7128,lng:-74.006,languages:["English","Spanish"],avatar:"https://i.pravatar.cc/100?img=33",profile:"#"},
+{name:"Mika",location:"Berlin, Germany",lat:52.52,lng:13.405,languages:["German","English"],avatar:"https://i.pravatar.cc/100?img=5",profile:"#"},
+{name:"Noor",location:"Cairo, Egypt",lat:30.0444,lng:31.2357,languages:["Arabic","English"],avatar:"https://i.pravatar.cc/100?img=44",profile:"#"},
+{name:"Leo",location:"São Paulo, Brazil",lat:-23.5505,lng:-46.6333,languages:["Portuguese","English"],avatar:"https://i.pravatar.cc/100?img=15",profile:"#"}
+];
+const map=L.map('map').setView([25,0],2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
+people.forEach(p=>{
+const icon=L.divIcon({className:'',html:`<img src="${p.avatar}" class="avatar-pin" style="width:40px;height:40px">`,iconSize:[40,40],iconAnchor:[20,20]});
+const marker=L.marker([p.lat,p.lng],{icon}).addTo(map);
+marker.bindPopup(`<img src="${p.avatar}" width="50" style="border-radius:50%"><br><b>${p.name}</b><br>${p.location}<br>🗣️ ${p.languages.join(", ")}`);
+p.marker=marker;
+});
+function displayMembers(list){
+document.getElementById('members').innerHTML=list.map(p=>`<div class="member"><img src="${p.avatar}"><div><b>${p.name}</b><br><small>${p.location} · ${p.languages.join(", ")}</small></div></div>`).join('');
+}
+function searchMembers(){
+const q=document.getElementById('search').value.toLowerCase();
+const filtered=people.filter(p=>p.name.toLowerCase().includes(q)||p.location.toLowerCase().includes(q)||p.languages.some(l=>l.toLowerCase().includes(q)));
+displayMembers(filtered);
+document.getElementById('results').innerHTML=filtered.length?`<small>${filtered.length} matching demo member(s)</small>`:'<small>No matching members found.</small>';
+people.forEach(p=>{if(p.marker){if(filtered.includes(p))map.addLayer(p.marker);else map.removeLayer(p.marker);}});
+}
+displayMembers(people);
+const counts={};
+people.forEach(p=>p.languages.forEach(l=>counts[l]=(counts[l]||0)+1));
+new Chart(document.getElementById('chart'),{type:'pie',data:{labels:Object.keys(counts),datasets:[{data:Object.values(counts)}]},options:{responsive:true}});
+</script>
+</body>
+</html>
