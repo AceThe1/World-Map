@@ -109,13 +109,13 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
     // Avoid downloading the SDK at runtime; render the map directly.
 
     await loadStylesheet(inDiscordActivity
-      ? "/leaflet/leaflet@1.9.4/dist/leaflet.css"
+      ? "/jsdelivr/npm/leaflet@1.9.4/dist/leaflet.css"
       : "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
     await loadScript(inDiscordActivity
       ? "/jsdelivr/npm/@supabase/supabase-js@2"
       : "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
     await loadScript(inDiscordActivity
-      ? "/leaflet/leaflet@1.9.4/dist/leaflet.js"
+      ? "/jsdelivr/npm/leaflet@1.9.4/dist/leaflet.js"
       : "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
     await loadScript(inDiscordActivity
       ? "/jsdelivr/npm/chart.js"
