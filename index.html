@@ -115,7 +115,7 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
 
   try {
     if (inDiscordActivity) {
-      const {DiscordSDK, patchUrlMappings} = await import("/sdk/@discord/embedded-app-sdk@2.5.0?bundle");
+      const {DiscordSDK, patchUrlMappings} = await import("/jsdelivr/npm/@discord/embedded-app-sdk@2.5.0/+esm");
       patchUrlMappings(activityMappings, {patchSrcAttributes:true});
       const discordSdk = new DiscordSDK("1577406171134951534");
       await discordSdk.ready();
