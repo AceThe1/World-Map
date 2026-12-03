@@ -125,24 +125,77 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
         maxZoom: 19
       }).addTo(map);
       const pins = L.layerGroup().addTo(map);
+      // The Activity renders its own lightweight chart, so no chart library is needed.
+      const chartCanvas = $("languageChart");
+      const chartDisplay = document.createElement("div");
+      chartDisplay.id = "languageChartDisplay";
+      chartDisplay.style.cssText = "min-height:190px;display:flex;align-items:center;justify-content:center;overflow:visible";
+      chartCanvas.replaceWith(chartDisplay);
       const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const safeAvatarUrl = url => {
+        if (typeof url !== "string" || !url) return "";
+        if (url.startsWith("https://cdn.discordapp.com/")) return "/discord-cdn/" + url.slice("https://cdn.discordapp.com/".length);
+        return url;
+      };
+      function makeAvatar(profile, size) {
+        const wrap = document.createElement("div");
+        wrap.className = "avatar";
+        wrap.style.width = size + "px";
+        wrap.style.height = size + "px";
+        wrap.style.flex = "0 0 " + size + "px";
+        wrap.style.display = "grid";
+        wrap.style.placeItems = "center";
+        wrap.style.overflow = "hidden";
+        wrap.textContent = (profile.nickname || "?").slice(0,1).toUpperCase();
+        const url = safeAvatarUrl(profile.avatar_url);
+        if (url) {
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "";
+          img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%";
+          img.onerror = () => { img.remove(); };
+          wrap.textContent = "";
+          wrap.appendChild(img);
+        }
+        return wrap;
+      }
       function render(rows) {
         const term = $("search").value.trim().toLowerCase();
         const filtered = rows.filter(p => [p.nickname,p.location_name,...(p.languages||[])].join(" ").toLowerCase().includes(term));
-        $("members").innerHTML = filtered.length ? filtered.map(p => `<div class="member"><div class="avatar" style="display:grid;place-items:center;color:white;font-weight:bold">${escapeHtml((p.nickname||"?").slice(0,1).toUpperCase())}</div><div class="member-info"><strong>${escapeHtml(p.nickname||"Discord member")}</strong><span>${escapeHtml([p.location_name,(p.languages||[]).join(", ")].filter(Boolean).join(" · "))}</span></div></div>`).join("") : '<p class="muted">No shared profiles match your search yet.</p>';
+        $("members").innerHTML = "";
+        if (!filtered.length) {
+          $("members").innerHTML = '<p class="muted">No shared profiles match your search yet.</p>';
+        } else {
+          filtered.forEach(p => {
+            const item = document.createElement("div"); item.className = "member";
+            item.appendChild(makeAvatar(p, 46));
+            const info = document.createElement("div"); info.className = "member-info";
+            const name = document.createElement("strong"); name.textContent = p.nickname || "Discord member";
+            const detail = document.createElement("span"); detail.textContent = [p.location_name,(p.languages||[]).join(", ")].filter(Boolean).join(" · ");
+            info.append(name,detail); item.appendChild(info); $("members").appendChild(item);
+          });
+        }
         pins.clearLayers();
         rows.forEach(p => {
           const lat=Number(p.latitude), lon=Number(p.longitude);
           if(p.latitude===null||p.longitude===null||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180) return;
-          const popup = `<strong>${escapeHtml(p.nickname||"Discord member")}</strong><br>${escapeHtml(p.location_name||"")}<br>${escapeHtml((p.languages||[]).join(", "))}`;
+          const popup = document.createElement("div"); popup.style.minWidth = "180px";
+          const avatar = makeAvatar(p, 42); avatar.style.cssText += ";float:left;margin:0 9px 6px 0";
+          const name = document.createElement("strong"); name.textContent = p.nickname || "Discord member";
+          const place = document.createElement("div"); place.textContent = p.location_name || "";
+          const languages = document.createElement("div"); languages.textContent = (p.languages||[]).join(", ");
+          popup.append(avatar,name,place,languages);
           L.marker([lat,lon]).bindPopup(popup).addTo(pins);
         });
         const counts={}; rows.forEach(p=>(p.languages||[]).forEach(l=>{const t=String(l).trim();if(t)counts[t]=(counts[t]||0)+1;}));
-        const chart=$("languageChart"); const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+        const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
         const colors=["#38BDF8","#A78BFA","#34D399","#FB923C","#F472B6","#FACC15","#2DD4BF","#818CF8","#F87171","#A3E635"];
-        let angle=0; const total=entries.reduce((n,e)=>n+e[1],0);
-        const stops=entries.map(([name,n],i)=>{const a=angle;angle+=n/total*360;return `${colors[i%colors.length]} ${a}deg ${angle}deg`;});
-        chart.innerHTML=entries.length?`<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div aria-label="Language distribution pie chart" style="width:180px;height:180px;flex:0 0 180px;border-radius:50%;background:conic-gradient(${stops.join(",")})"></div><div style="display:grid;gap:8px">${entries.map(([name,n],i)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${colors[i%colors.length]};margin-right:7px"></i>${escapeHtml(name)} · ${n} (${Math.round(n/total*100)}%)</span>`).join("")}</div></div>`:'<p class="muted">Language statistics will appear as members share their profiles.</p>';
+        const total=entries.reduce((n,e)=>n+e[1],0);
+        let angle=0;
+        const stops=entries.map(([name,n],i)=>{const start=angle;angle+=n/total*360;return `${colors[i%colors.length]} ${start}deg ${angle}deg`;});
+        chartDisplay.innerHTML = entries.length
+          ? `<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center;width:100%"><div role="img" aria-label="Language distribution pie chart" style="width:180px;height:180px;flex:0 0 180px;border-radius:50%;background:conic-gradient(${stops.join(",")})"></div><div style="display:grid;gap:8px;min-width:120px">${entries.map(([name,n],i)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${colors[i%colors.length]};margin-right:7px"></i>${escapeHtml(name)} · ${n} (${Math.round(n/total*100)}%)</span>`).join("")}</div></div>`
+          : '<p class="muted">Language statistics will appear as members share their profiles.</p>';
         setTimeout(()=>map.invalidateSize(), 100);
       }
       try {
