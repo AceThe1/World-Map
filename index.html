@@ -105,8 +105,10 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
   }
 
   try {
-    // Self-contained view-only Activity: no SDK, CDN libraries, or external map tiles.
+    // View-only Activity: use Leaflet and OpenStreetMap through the Discord URL mappings.
     if (inDiscordActivity) {
+      await loadStylesheet("/jsdelivr/npm/leaflet@1.9.4/dist/leaflet.css");
+      await loadScript("/jsdelivr/npm/leaflet@1.9.4/dist/leaflet.js");
       const $ = id => document.getElementById(id);
       const status = message => { $("status").textContent = message; };
       const key = "sb_publishable_mtWJprOyse5VYYkOEmfPpw_2h7Fm2q7";
@@ -116,16 +118,32 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
       $("registration").classList.add("hidden");
       $("welcome").textContent = "Explore the Diacord community";
       $("loginHint").textContent = "Viewing shared member profiles. To add or manage your profile, open Diacord World Map in your browser.";
-      $("map").innerHTML = `<svg id="worldSvg" viewBox="0 0 1000 500" role="img" aria-label="World map with member pins" style="width:100%;height:100%;background:#17243b;border-radius:12px"><defs><pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#344663" stroke-width="1"/></pattern></defs><rect width="1000" height="500" fill="url(#grid)"/><g fill="#344968" stroke="#7185a8" stroke-width="2"><path d="M90 105l55-42 76 8 35 34-16 38-45 13-18 46-35 10-25-43-43-16z M225 220l42 19 27 57-22 88-30 40-21-62-17-69z M420 100l55-30 72 16 30 42-29 25-56-8-24 31-48-15z M485 190l57-18 62 38 16 73-37 103-47 37-36-83-30-80z M600 100l65-37 129 14 80 48-24 44-84 7-36 42-59-23-45 15-46-43z M780 270l53-20 50 28-17 48-58 12-36-33z"/></g><g id="pins"></g></svg><div id="mapPopup" style="display:none;position:relative;margin-top:-95px;margin-left:12px;padding:10px;background:#0b1020;border:1px solid #7789ed;border-radius:10px;max-width:260px;z-index:5"></div>`;
-      $("languageChart").outerHTML = '<div id="languageChart" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>';
+
+      const map = L.map("map", {worldCopyJump:true}).setView([20, 0], 2);
+      L.tileLayer("/osm/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19
+      }).addTo(map);
+      const pins = L.layerGroup().addTo(map);
       const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       function render(rows) {
         const term = $("search").value.trim().toLowerCase();
         const filtered = rows.filter(p => [p.nickname,p.location_name,...(p.languages||[])].join(" ").toLowerCase().includes(term));
         $("members").innerHTML = filtered.length ? filtered.map(p => `<div class="member"><div class="avatar" style="display:grid;place-items:center;color:white;font-weight:bold">${escapeHtml((p.nickname||"?").slice(0,1).toUpperCase())}</div><div class="member-info"><strong>${escapeHtml(p.nickname||"Discord member")}</strong><span>${escapeHtml([p.location_name,(p.languages||[]).join(", ")].filter(Boolean).join(" · "))}</span></div></div>`).join("") : '<p class="muted">No shared profiles match your search yet.</p>';
-        const pins = $("pins"); pins.innerHTML = "";
-        rows.forEach(p => { const lat=Number(p.latitude), lon=Number(p.longitude); if(p.latitude===null||p.longitude===null||!Number.isFinite(lat)||!Number.isFinite(lon)) return; const x=(lon+180)/360*1000, y=(90-lat)/180*500; const c=document.createElementNS("http://www.w3.org/2000/svg","circle"); c.setAttribute("cx",x); c.setAttribute("cy",y); c.setAttribute("r","7"); c.setAttribute("fill","#ffca65"); c.setAttribute("stroke","#fff"); c.setAttribute("stroke-width","2"); c.style.cursor="pointer"; c.addEventListener("click",()=>{const box=$("mapPopup");box.style.display="block";box.innerHTML=`<strong>${escapeHtml(p.nickname||"Discord member")}</strong><div>${escapeHtml(p.location_name||"")}</div><div>${escapeHtml((p.languages||[]).join(", "))}</div>`;}); pins.appendChild(c); });
-        const counts={}; rows.forEach(p=>(p.languages||[]).forEach(l=>{const t=String(l).trim();if(t)counts[t]=(counts[t]||0)+1;})); const chart=$("languageChart"); const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]); const colors=["#38BDF8","#A78BFA","#34D399","#FB923C","#F472B6","#FACC15","#2DD4BF","#818CF8","#F87171","#A3E635"]; let angle=0; const total=entries.reduce((n,e)=>n+e[1],0); const stops=entries.map(([name,n],i)=>{const start=angle;angle+=n/total*360;return `${colors[i%colors.length]} ${start}deg ${angle}deg`;}); chart.innerHTML=entries.length?`<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div aria-label="Language distribution pie chart" style="width:180px;height:180px;flex:0 0 180px;border-radius:50%;background:conic-gradient(${stops.join(",")})"></div><div style="display:grid;gap:8px">${entries.map(([name,n],i)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${colors[i%colors.length]};margin-right:7px"></i>${escapeHtml(name)} · ${n} (${Math.round(n/total*100)}%)</span>`).join("")}</div></div>`:'<p class="muted">Language statistics will appear as members share their profiles.</p>';
+        pins.clearLayers();
+        rows.forEach(p => {
+          const lat=Number(p.latitude), lon=Number(p.longitude);
+          if(p.latitude===null||p.longitude===null||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180) return;
+          const popup = `<strong>${escapeHtml(p.nickname||"Discord member")}</strong><br>${escapeHtml(p.location_name||"")}<br>${escapeHtml((p.languages||[]).join(", "))}`;
+          L.marker([lat,lon]).bindPopup(popup).addTo(pins);
+        });
+        const counts={}; rows.forEach(p=>(p.languages||[]).forEach(l=>{const t=String(l).trim();if(t)counts[t]=(counts[t]||0)+1;}));
+        const chart=$("languageChart"); const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+        const colors=["#38BDF8","#A78BFA","#34D399","#FB923C","#F472B6","#FACC15","#2DD4BF","#818CF8","#F87171","#A3E635"];
+        let angle=0; const total=entries.reduce((n,e)=>n+e[1],0);
+        const stops=entries.map(([name,n],i)=>{const a=angle;angle+=n/total*360;return `${colors[i%colors.length]} ${a}deg ${angle}deg`;});
+        chart.innerHTML=entries.length?`<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div aria-label="Language distribution pie chart" style="width:180px;height:180px;flex:0 0 180px;border-radius:50%;background:conic-gradient(${stops.join(",")})"></div><div style="display:grid;gap:8px">${entries.map(([name,n],i)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${colors[i%colors.length]};margin-right:7px"></i>${escapeHtml(name)} · ${n} (${Math.round(n/total*100)}%)</span>`).join("")}</div></div>`:'<p class="muted">Language statistics will appear as members share their profiles.</p>';
+        setTimeout(()=>map.invalidateSize(), 100);
       }
       try {
         status("Loading shared member profiles…");
