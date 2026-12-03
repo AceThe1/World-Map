@@ -83,15 +83,6 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
 <script type="module">
 (async () => {
   const inDiscordActivity = window.location.hostname.endsWith(".discordsays.com");
-  const activityMappings = [
-    {prefix:"/supabase/", target:"nkibozzjvjofsgdnzmxa.supabase.co"},
-    {prefix:"/leaflet/", target:"unpkg.com"},
-    {prefix:"/sdk/", target:"esm.sh"},
-    {prefix:"/jsdelivr/", target:"cdn.jsdelivr.net"},
-    {prefix:"/nominatim/", target:"nominatim.openstreetmap.org"},
-    {prefix:"/osm/", target:"tile.openstreetmap.org"},
-    {prefix:"/discord-cdn/", target:"cdn.discordapp.com"}
-  ];
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -114,13 +105,8 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
   }
 
   try {
-    if (inDiscordActivity) {
-      const {DiscordSDK, patchUrlMappings} = await import("/jsdelivr/npm/@discord/embedded-app-sdk@2.5.0/+esm");
-      patchUrlMappings(activityMappings, {patchSrcAttributes:true});
-      const discordSdk = new DiscordSDK("1577406171134951534");
-      await discordSdk.ready();
-      window.__diacordDiscordSdk = discordSdk;
-    }
+    // This Activity is view-only and does not need Discord RPC initialisation.
+    // Avoid downloading the SDK at runtime; render the map directly.
 
     await loadStylesheet(inDiscordActivity
       ? "/leaflet/leaflet@1.9.4/dist/leaflet.css"
@@ -137,19 +123,29 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
 
 
   // Restore your own existing values in these two lines before publishing.
-  const SUPABASE_URL = "https://nkibozzjvjofsgdnzmxa.supabase.co";
+  const SUPABASE_URL = inDiscordActivity
+    ? window.location.origin + "/supabase"
+    : "https://nkibozzjvjofsgdnzmxa.supabase.co";
   const SUPABASE_KEY = "sb_publishable_mtWJprOyse5VYYkOEmfPpw_2h7Fm2q7";
   const $ = id => document.getElementById(id);
   const status = message => $("status").textContent = message;
   const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PASTE_") && !SUPABASE_KEY.includes("PASTE_");
   const map = L.map("map").setView([20,0],2);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  L.tileLayer(inDiscordActivity
+    ? "/osm/{z}/{x}/{y}.png"
+    : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const markers=L.layerGroup().addTo(map);
   let supabase=null,currentUser=null,profiles=[],chart=null,verifiedDiscordProfile=null;
   if(!configured){status("Add your Supabase Project URL and Publishable key to connect the member directory.");$("loginBtn").disabled=true;return;}
   supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   $("loginBtn").addEventListener("click",async()=>{status("Opening Discord sign-in…");const {error}=await supabase.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error)status("Sign-in error: "+error.message);});
   $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();location.reload();});
+  function activitySafeImageUrl(url){
+    if(inDiscordActivity && typeof url === "string" && url.startsWith("https://cdn.discordapp.com/")){
+      return "/discord-cdn/" + url.slice("https://cdn.discordapp.com/".length);
+    }
+    return url;
+  }
   function discordProfile(user){const m=user.user_metadata||{};const name=m.full_name||m.name||m.custom_claims?.global_name||m.preferred_username||"Discord member";let avatar=m.avatar_url||m.picture||"";const id=m.provider_id||user.identities?.find(x=>x.provider==="discord")?.id;if(!avatar&&id&&m.avatar)avatar=`https://cdn.discordapp.com/avatars/${id}/${m.avatar}.png`;return{name,avatar};}
   async function setSession(session){
     currentUser=session?.user||null;
@@ -197,8 +193,8 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
     await loadMembers();
   }
   async function loadMembers(){const {data,error}=await supabase.from("members").select("id,nickname,avatar_url,location_name,latitude,longitude,languages").eq("is_visible",true);if(error){status("Connected, but couldn't load profiles: "+error.message);return;}profiles=data||[];status("Connected. Showing currently shared member profiles.");renderMembers();renderMap();renderChart();}
-  function renderMembers(){const term=$("search").value.trim().toLowerCase();const list=profiles.filter(p=>[p.nickname,p.location_name,...(p.languages||[])].filter(Boolean).join(" ").toLowerCase().includes(term));$("members").innerHTML="";if(!list.length){$("members").innerHTML='<p class="muted">No shared profiles match your search yet.</p>';return;}list.forEach(p=>{const item=document.createElement("div");item.className="member";const img=document.createElement("img");img.className="avatar";img.alt="";img.src=p.avatar_url||"https://cdn.discordapp.com/embed/avatars/0.png";const info=document.createElement("div");info.className="member-info";const name=document.createElement("strong");name.textContent=p.nickname||"Discord member";const detail=document.createElement("span");detail.textContent=[p.location_name,(p.languages||[]).join(", ")].filter(Boolean).join(" · ");info.append(name,detail);item.append(img,info);$("members").append(item);});}
-  function renderMap(){markers.clearLayers();profiles.filter(p=>p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).forEach(p=>{const marker=L.marker([p.latitude,p.longitude]);const popup=document.createElement("div");const img=document.createElement("img");img.src=p.avatar_url||"https://cdn.discordapp.com/embed/avatars/0.png";img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;float:left;margin:0 9px 5px 0";const name=document.createElement("strong");name.textContent=p.nickname||"Discord member";const place=document.createElement("div");place.textContent=p.location_name||"";const langs=document.createElement("div");langs.textContent=(p.languages||[]).join(", ");popup.append(img,name,place,langs);marker.bindPopup(popup).addTo(markers);});}
+  function renderMembers(){const term=$("search").value.trim().toLowerCase();const list=profiles.filter(p=>[p.nickname,p.location_name,...(p.languages||[])].filter(Boolean).join(" ").toLowerCase().includes(term));$("members").innerHTML="";if(!list.length){$("members").innerHTML='<p class="muted">No shared profiles match your search yet.</p>';return;}list.forEach(p=>{const item=document.createElement("div");item.className="member";const img=document.createElement("img");img.className="avatar";img.alt="";img.src=activitySafeImageUrl(p.avatar_url||"https://cdn.discordapp.com/embed/avatars/0.png");const info=document.createElement("div");info.className="member-info";const name=document.createElement("strong");name.textContent=p.nickname||"Discord member";const detail=document.createElement("span");detail.textContent=[p.location_name,(p.languages||[]).join(", ")].filter(Boolean).join(" · ");info.append(name,detail);item.append(img,info);$("members").append(item);});}
+  function renderMap(){markers.clearLayers();profiles.filter(p=>p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).forEach(p=>{const marker=L.marker([p.latitude,p.longitude]);const popup=document.createElement("div");const img=document.createElement("img");img.src=activitySafeImageUrl(p.avatar_url||"https://cdn.discordapp.com/embed/avatars/0.png");img.alt="";img.style.cssText="width:42px;height:42px;border-radius:50%;object-fit:cover;float:left;margin:0 9px 5px 0";const name=document.createElement("strong");name.textContent=p.nickname||"Discord member";const place=document.createElement("div");place.textContent=p.location_name||"";const langs=document.createElement("div");langs.textContent=(p.languages||[]).join(", ");popup.append(img,name,place,langs);marker.bindPopup(popup).addTo(markers);});}
   function renderChart(){const counts={};profiles.forEach(p=>(p.languages||[]).forEach(l=>{const s=l.trim();if(s)counts[s]=(counts[s]||0)+1;}));const labels=Object.keys(counts);$("chartEmpty").classList.toggle("hidden",labels.length>0);if(chart)chart.destroy();if(!labels.length)return;const palette=["#38BDF8","#A78BFA","#34D399","#FB923C","#F472B6","#FACC15","#2DD4BF","#818CF8","#F87171","#A3E635","#C084FC","#60A5FA"];chart=new Chart($("languageChart"),{type:"pie",data:{labels,datasets:[{data:labels.map(x=>counts[x]),backgroundColor:labels.map((_,i)=>palette[i%palette.length]),borderColor:"#151d32",borderWidth:2,hoverOffset:8}]},options:{responsive:true,plugins:{legend:{position:"bottom",labels:{color:"#e9edff",padding:16,usePointStyle:true,pointStyle:"rectRounded"}}}}});}
   $("search").addEventListener("input",renderMembers);
   $("profileForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return status("Please sign in with Discord first.");const locationName=$("location").value.trim(),languages=$("languages").value.split(",").map(x=>x.trim()).filter(Boolean);if(!locationName||!languages.length)return status("Enter your city/country and at least one language.");$("saveBtn").disabled=true;status("Finding your city on the map…");let latitude=null,longitude=null;try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(locationName));const a=await r.json();if(a.length){latitude=Number(a[0].lat);longitude=Number(a[0].lon);}}catch(_){}const d=verifiedDiscordProfile;if(!d){$("saveBtn").disabled=false;return status("Please complete the Discord server membership check first.");}const row={id:currentUser.id,nickname:d.name,avatar_url:d.avatar||null,location_name:locationName,latitude,longitude,languages,is_visible:true};const {error}=await supabase.from("members").upsert(row,{onConflict:"id"});$("saveBtn").disabled=false;if(error)return status("Couldn't save profile: "+error.message);status(latitude===null?"Profile shared and searchable, but we couldn't find that place for a map pin.":"Profile saved and shared! Your map pin is ready.");await loadMembers();});
