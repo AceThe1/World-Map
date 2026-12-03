@@ -117,7 +117,7 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
       $("logoutBtn").classList.add("hidden");
       $("registration").classList.add("hidden");
       $("welcome").textContent = "Explore the Diacord community";
-      $("loginHint").textContent = "Viewing shared member profiles. To add or manage your profile, open Diacord World Map in your browser.";
+      $("loginHint").textContent = "Viewing shared member profiles. To add or manage your profile, use the /map command in the chat and click the link to open Diacord World Map in your browser.";
 
       const map = L.map("map", {worldCopyJump:true}).setView([20, 0], 2);
       L.tileLayer("/osm/{z}/{x}/{y}.png", {
@@ -309,7 +309,7 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
     $("logoutBtn").classList.add("hidden");
     $("registration").classList.add("hidden");
     $("welcome").textContent = "Explore the Diacord community";
-    $("loginHint").textContent = "Viewing shared member profiles. To add or manage your profile, open Diacord World Map in your browser.";
+    $("loginHint").textContent = "Viewing shared member profiles. To add or manage your profile, use the /map command in the chat and click the link to open Diacord World Map in your browser.";
     await loadMembers();
   } else {
     supabase.auth.getSession().then(({data})=>setSession(data.session));
