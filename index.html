@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diacord World Map</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151d32;--panel2:#1b2640;--line:#2a3857;--text:#f3f5ff;--muted:#aab5ce;--purple:#7789ed;--purple2:#596bd1;--green:#57d6a0}
 *{box-sizing:border-box}
@@ -81,11 +80,62 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
 </div>
 </main>
 <footer>Modern Sagat is an honest mid tier. Capcom please buff low tiger shot.</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-(() => {
+<script type="module">
+(async () => {
+  const inDiscordActivity = window.location.hostname.endsWith(".discordsays.com");
+  const activityMappings = [
+    {prefix:"/supabase/", target:"nkibozzjvjofsgdnzmxa.supabase.co"},
+    {prefix:"/leaflet/", target:"unpkg.com"},
+    {prefix:"/sdk/", target:"esm.sh"},
+    {prefix:"/jsdelivr/", target:"cdn.jsdelivr.net"},
+    {prefix:"/nominatim/", target:"nominatim.openstreetmap.org"},
+    {prefix:"/osm/", target:"tile.openstreetmap.org"},
+    {prefix:"/discord-cdn/", target:"cdn.discordapp.com"}
+  ];
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Could not load " + src));
+      document.head.appendChild(script);
+    });
+  }
+  function loadStylesheet(href) {
+    return new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      link.onload = resolve;
+      link.onerror = () => reject(new Error("Could not load " + href));
+      document.head.appendChild(link);
+    });
+  }
+
+  try {
+    if (inDiscordActivity) {
+      const {DiscordSDK, patchUrlMappings} = await import("/sdk/@discord/embedded-app-sdk@2.5.0?bundle");
+      patchUrlMappings(activityMappings, {patchSrcAttributes:true});
+      const discordSdk = new DiscordSDK("1577406171134951534");
+      await discordSdk.ready();
+      window.__diacordDiscordSdk = discordSdk;
+    }
+
+    await loadStylesheet(inDiscordActivity
+      ? "/leaflet/leaflet@1.9.4/dist/leaflet.css"
+      : "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
+    await loadScript(inDiscordActivity
+      ? "/jsdelivr/npm/@supabase/supabase-js@2"
+      : "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+    await loadScript(inDiscordActivity
+      ? "/leaflet/leaflet@1.9.4/dist/leaflet.js"
+      : "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
+    await loadScript(inDiscordActivity
+      ? "/jsdelivr/npm/chart.js"
+      : "https://cdn.jsdelivr.net/npm/chart.js");
+
+
   // Restore your own existing values in these two lines before publishing.
   const SUPABASE_URL = "https://nkibozzjvjofsgdnzmxa.supabase.co";
   const SUPABASE_KEY = "sb_publishable_mtWJprOyse5VYYkOEmfPpw_2h7Fm2q7";
@@ -93,7 +143,7 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
   const status = message => $("status").textContent = message;
   const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PASTE_") && !SUPABASE_KEY.includes("PASTE_");
   const map = L.map("map").setView([20,0],2);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const markers=L.layerGroup().addTo(map);
   let supabase=null,currentUser=null,profiles=[],chart=null,verifiedDiscordProfile=null;
   if(!configured){status("Add your Supabase Project URL and Publishable key to connect the member directory.");$("loginBtn").disabled=true;return;}
@@ -153,7 +203,22 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
   $("search").addEventListener("input",renderMembers);
   $("profileForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return status("Please sign in with Discord first.");const locationName=$("location").value.trim(),languages=$("languages").value.split(",").map(x=>x.trim()).filter(Boolean);if(!locationName||!languages.length)return status("Enter your city/country and at least one language.");$("saveBtn").disabled=true;status("Finding your city on the map…");let latitude=null,longitude=null;try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(locationName));const a=await r.json();if(a.length){latitude=Number(a[0].lat);longitude=Number(a[0].lon);}}catch(_){}const d=verifiedDiscordProfile;if(!d){$("saveBtn").disabled=false;return status("Please complete the Discord server membership check first.");}const row={id:currentUser.id,nickname:d.name,avatar_url:d.avatar||null,location_name:locationName,latitude,longitude,languages,is_visible:true};const {error}=await supabase.from("members").upsert(row,{onConflict:"id"});$("saveBtn").disabled=false;if(error)return status("Couldn't save profile: "+error.message);status(latitude===null?"Profile shared and searchable, but we couldn't find that place for a map pin.":"Profile saved and shared! Your map pin is ready.");await loadMembers();});
   $("hideBtn").addEventListener("click",async()=>{if(!currentUser)return;const {error}=await supabase.from("members").update({is_visible:false}).eq("id",currentUser.id);if(error)return status("Couldn't hide profile: "+error.message);status("Your profile is now hidden.");await loadMembers();});
-  supabase.auth.getSession().then(({data})=>setSession(data.session));supabase.auth.onAuthStateChange((_event,session)=>setTimeout(()=>setSession(session),0));
+  if (inDiscordActivity) {
+    $("loginBtn").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+    $("registration").classList.add("hidden");
+    $("welcome").textContent = "Explore the Diacord community";
+    $("loginHint").textContent = "Viewing shared member profiles. To add or manage your profile, open Diacord World Map in your browser.";
+    await loadMembers();
+  } else {
+    supabase.auth.getSession().then(({data})=>setSession(data.session));
+    supabase.auth.onAuthStateChange((_event,session)=>setTimeout(()=>setSession(session),0));
+  }
+  } catch (error) {
+    const statusElement = document.getElementById("status");
+    if (statusElement) statusElement.textContent = "Activity setup error: " + (error?.message || String(error));
+    console.error(error);
+  }
 })();
 </script>
 </body>
