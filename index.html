@@ -150,12 +150,30 @@ footer{text-align:center;color:var(--muted);padding:8px 16px 28px;font-size:.85r
       try { country = new Intl.DisplayNames(["en"], {type:"region"}).of(countryCode) || country; } catch (_) {}
     }
     country = countryLabel(country);
-    const locality = a.city || a.town || a.village || a.hamlet || a.municipality || a.suburb || a.county || "";
-    const region = a.state || a.region || a.province || "";
+
+    // Prefer the most specific named settlement when the geocoder supplies one.
+    // In some regions (including Brazil), a municipality/town can sit inside a
+    // larger city/administrative area; keep the smaller place rather than replacing it.
+    const locality = a.town || a.village || a.hamlet || a.municipality || a.city || a.city_district || a.suburb || a.neighbourhood || a.county || "";
+    // Nominatim normally supplies US states in `state`; use `state_district`
+    // only as a fallback when that field is absent.
+    const region = a.state || a.region || a.province || (countryCode === "us" ? a.state_district : "") || "";
+    const originalParts = String(original ?? "").split(",").map(x => x.trim()).filter(Boolean);
+    const firstEnteredPart = originalParts[0] || "";
+    const knownNames = [locality, region, country, a.city, a.town, a.village, a.hamlet, a.municipality, a.suburb, a.neighbourhood, a.county]
+      .filter(Boolean).map(x => String(x).trim().toLocaleLowerCase());
+
     const parts = [];
-    if (locality) parts.push(formatLabel(locality));
-    if (region && region.toLocaleLowerCase() !== String(locality).toLocaleLowerCase()) parts.push(formatLabel(region));
-    if (country) parts.push(country);
+    // If the member typed a more specific locality that is not present in the
+    // geocoder's address fields, preserve it instead of silently dropping it.
+    if (firstEnteredPart && !knownNames.includes(firstEnteredPart.toLocaleLowerCase()) &&
+        firstEnteredPart.toLocaleLowerCase() !== country.toLocaleLowerCase() &&
+        firstEnteredPart.toLocaleLowerCase() !== String(region).toLocaleLowerCase()) {
+      parts.push(formatLabel(firstEnteredPart));
+    }
+    if (locality && !parts.some(x => x.toLocaleLowerCase() === String(locality).toLocaleLowerCase())) parts.push(formatLabel(locality));
+    if (region && !parts.some(x => x.toLocaleLowerCase() === String(region).toLocaleLowerCase())) parts.push(formatLabel(region));
+    if (country && !parts.some(x => x.toLocaleLowerCase() === country.toLocaleLowerCase())) parts.push(country);
     return parts.length ? parts.join(", ") : formatLocationLabel(original);
   }
   function displayLanguages(values) {
